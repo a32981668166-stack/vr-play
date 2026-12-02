@@ -51,7 +51,7 @@ button:disabled{opacity:.4;cursor:default}
   <div class="row" id="modes"></div>
   <div class="row"><button id="flat" class="go" disabled>צפייה במסך</button><button id="enter" class="vr" disabled>כניסה למשקפיים</button></div>
   <p class="sub" style="margin-top:12px;font-size:14px">במשקפיים: הדק = תפריט שליטה, ג'ויסטיק ימינה ושמאלה = קפיצה 10 שניות, כפתור B או Y = הסתרת התפריט.</p>
-  <div id="ver">גרסה 30.11 12:33</div>
+  <div id="ver">גרסה 02.12 11:01</div>
 </div></div>
 <div id="bar"><button id="bBack">תפריט</button><button id="bPlay">⏸</button><input id="seek" type="range" min="0" max="1000" value="0"><span id="time">0:00 / 0:00</span><button id="bCenter">מרכוז</button></div>
 <script>/**
@@ -3701,10 +3701,10 @@ const modesEl=$("modes");
 function drawModes(){modesEl.innerHTML="";for(const[k,h]of MODES){const b=document.createElement("button");b.textContent=h;if(k===mode)b.className="on";b.onclick=()=>{mode=k;drawModes();if(video.src)buildSphere();};modesEl.appendChild(b);}}
 drawModes();
 // ---------- renderer ----------
-const canvas=$("scene"),R=new THREE.WebGLRenderer({canvas,antialias:true});
+const canvas=$("scene"),R=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
 R.setPixelRatio(Math.min(2,devicePixelRatio));R.setSize(innerWidth,innerHeight);
-R.xr.enabled=true;R.xr.setReferenceSpaceType("local-floor");R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1;
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x05070a);
+R.xr.enabled=true;R.xr.setReferenceSpaceType("local-floor");R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1;if(R.xr.setFramebufferScaleFactor)R.xr.setFramebufferScaleFactor(1.3);
+const scene=new THREE.Scene(),BG=new THREE.Color(0x05070a);scene.background=BG;
 const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.05,200);camera.position.set(0,1.6,0);
 const rig=new THREE.Group();scene.add(rig);rig.add(camera);
 addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();R.setSize(innerWidth,innerHeight);});
@@ -3732,7 +3732,7 @@ const fmt=t=>{t=Math.max(0,t|0);return (t/60|0)+":"+String(t%60).padStart(2,"0")
 function playPause(){if(video.paused)video.play().catch(()=>{});else video.pause();drawPanel();}
 function seekBy(d){if(!isFinite(video.duration))return;video.currentTime=Math.min(video.duration-.2,Math.max(0,video.currentTime+d));drawPanel();}
 const _e=new THREE.Euler();
-function recenter(){const c=R.xr.isPresenting?R.xr.getCamera(camera):camera;_e.setFromQuaternion(c.getWorldQuaternion(_q),"YXZ");world.rotation.y=_e.y+(mode.startsWith("180")?0:0);}
+function recenter(){const c=R.xr.isPresenting?R.xr.getCamera(camera):camera;_e.setFromQuaternion(c.getWorldQuaternion(_q),"YXZ");world.rotation.y=_e.y;if(mediaLayer){const h=_e.y/2;mediaLayer.transform=new XRRigidTransform({x:0,y:0,z:0},{x:0,y:Math.sin(h),z:0,w:Math.cos(h)});}}
 const _q=new THREE.Quaternion();
 // ---------- desktop ----------
 let yaw=0,pitch=0,drag=null;
@@ -3746,10 +3746,15 @@ function toMenu(){video.pause();$("menu").style.display="flex";$("bar").style.di
 // ---------- VR ----------
 let xrOk=false,session=null;
 if(navigator.xr)navigator.xr.isSessionSupported("immersive-vr").then(s=>{xrOk=s;if(video.src)$("enter").disabled=!s;}).catch(()=>{});
-$("enter").onclick=async()=>{if(!xrOk)return;try{session=await navigator.xr.requestSession("immersive-vr",{optionalFeatures:["local-floor"]});
-  await R.xr.setSession(session);{const bl=session.renderState.baseLayer;if(bl&&"fixedFoveation" in bl)bl.fixedFoveation=1;}if(session.updateTargetFrameRate&&session.supportedFrameRates&&[...session.supportedFrameRates].includes(90))session.updateTargetFrameRate(90).catch(()=>{});
-  $("menu").style.display="none";buildSphere();video.play().catch(()=>{});panel.visible=true;drawPanel();setTimeout(recenter,300);
-  session.addEventListener("end",()=>{session=null;buildSphere();toMenu();});}catch(e){alert("לא ניתן להיכנס למשקפיים: "+e.message);}};
+$("enter").onclick=async()=>{if(!xrOk)return;try{session=await navigator.xr.requestSession("immersive-vr",{optionalFeatures:["local-floor","layers"]});
+  await R.xr.setSession(session);{const bl=session.renderState.baseLayer;if(bl&&"fixedFoveation" in bl)bl.fixedFoveation=0;}if(session.updateTargetFrameRate&&session.supportedFrameRates&&[...session.supportedFrameRates].includes(90))session.updateTargetFrameRate(90).catch(()=>{});
+  $("menu").style.display="none";buildSphere();useMediaLayer();video.play().catch(()=>{});panel.visible=true;drawPanel();setTimeout(recenter,300);
+  session.addEventListener("end",()=>{session=null;mediaLayer=null;scene.background=BG;R.setClearColor(0x000000,1);buildSphere();toMenu();});}catch(e){alert("לא ניתן להיכנס למשקפיים: "+e.message);}};
+// sharp path: a WebXR media layer, the headset draws the video itself (no double resampling); three.js draws only the panel over it
+let mediaLayer=null;
+function useMediaLayer(){try{if(!window.XRMediaBinding||!session)return;const sp=R.xr.getReferenceSpace(),mb=new XRMediaBinding(session),half=mode.startsWith("180");
+  mediaLayer=mb.createEquirectLayer(video,{space:sp,layout:mode==="360tb"?"stereo-top-bottom":mode==="180sbs"?"stereo-left-right":"mono",centralHorizontalAngle:half?Math.PI:Math.PI*2,upperVerticalAngle:Math.PI/2,lowerVerticalAngle:-Math.PI/2,radius:0});
+  session.updateRenderState({layers:[mediaLayer,session.renderState.baseLayer]});scene.background=null;R.setClearColor(0x000000,0);for(const m of eyes)m.visible=false;}catch(e){mediaLayer=null;console.warn("media layer not available",e);}}
 // control panel (canvas 1024x256, 1.1 m wide)
 const PC=document.createElement("canvas");PC.width=1024;PC.height=256;const ptex=new THREE.CanvasTexture(PC);ptex.encoding=THREE.sRGBEncoding;ptex.anisotropy=4;
 const panel=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.275),new THREE.MeshBasicMaterial({map:ptex,transparent:true,toneMapped:false}));panel.visible=false;scene.add(panel);
