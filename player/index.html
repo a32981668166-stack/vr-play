@@ -51,7 +51,7 @@ button:disabled{opacity:.4;cursor:default}
   <div class="row" id="modes"></div>
   <div class="row"><button id="flat" class="go" disabled>צפייה במסך</button><button id="enter" class="vr" disabled>כניסה למשקפיים</button></div>
   <p class="sub" style="margin-top:12px;font-size:14px">במשקפיים: הדק = תפריט שליטה, ג'ויסטיק ימינה ושמאלה = קפיצה 10 שניות, כפתור B או Y = הסתרת התפריט.</p>
-  <div id="ver">גרסה 02.12 11:01</div>
+  <div id="ver">גרסה 02.12 17:24</div>
 </div></div>
 <div id="bar"><button id="bBack">תפריט</button><button id="bPlay">⏸</button><input id="seek" type="range" min="0" max="1000" value="0"><span id="time">0:00 / 0:00</span><button id="bCenter">מרכוז</button></div>
 <script>/**
@@ -3794,6 +3794,6 @@ R.setAnimationLoop((t,frame)=>{const dt=Math.min(.1,(t-lastT)/1000||0);lastT=t;
 })();
 </script>
 
-<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");</script>
+<script data-offline>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();</script>
 </body>
 </html>

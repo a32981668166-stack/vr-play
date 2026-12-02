@@ -4269,6 +4269,6 @@ window.__G={get INTR(){return INTR},WHEELS,MOD,THREE,R,scene,cam,CAR,IN,KEYS,MS,
 })();
 </script>
 
-<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");</script>
+<script data-offline>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();</script>
 </body>
 </html>

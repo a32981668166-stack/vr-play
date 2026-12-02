@@ -1,4 +1,7 @@
-const C="coaster-v8";
-self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(["./","index.html","manifest.json","icon-192.png","icon-512.png"])));self.skipWaiting();});
-self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!==C).map(n=>caches.delete(n)))));self.clients.claim();});
-self.addEventListener("fetch",e=>{e.respondWith(fetch(e.request).then(r=>{const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp));return r;}).catch(()=>caches.match(e.request)));});
+const C="vrplay-rollercoaster",PRE=["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png"];
+self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(PRE.map(u=>c.add(u).catch(()=>{})))));self.skipWaiting();});
+self.addEventListener("activate",e=>{e.waitUntil(self.clients.claim());});
+self.addEventListener("fetch",e=>{const q=e.request;if(q.method!=="GET")return;
+  e.respondWith(caches.open(C).then(async c=>{const hit=await c.match(q,{ignoreSearch:true})||(q.mode==="navigate"?await c.match("./"):null);
+    const net=fetch(q).then(r=>{if(r&&r.ok)c.put(q,r.clone());return r;}).catch(()=>null);
+    if(hit){e.waitUntil(net);return hit;}const r=await net;return r||new Response("",{status:504});}));});

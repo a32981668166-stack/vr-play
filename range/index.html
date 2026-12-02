@@ -4033,6 +4033,6 @@ window.__R={get FALL(){return FALL},CAS,THREE,R,scene,cam,rig,WPN,PAPER,PLATES,P
 })();
 </script>
 
-<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");</script>
+<script data-offline>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();</script>
 </body>
 </html>

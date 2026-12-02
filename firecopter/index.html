@@ -3987,6 +3987,6 @@ window.__F={get ROT_(){return [ROTOR&&ROTOR.name,TROTOR&&TROTOR.name,ENG.rpm]},t
 })();
 </script>
 
-<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");</script>
+<script data-offline>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();</script>
 </body>
 </html>

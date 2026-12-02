@@ -4161,6 +4161,6 @@ window.__E={menu:(pg,hp)=>{PAGE=pg;HP=hp||0;showMenu();},ST,MS,rig,cam,KEYS,clic
 })();
 </script>
 
-<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");</script>
+<script data-offline>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();</script>
 </body>
 </html>

@@ -4003,6 +4003,6 @@ window.__B={THREE,R,scene,cam,ST,MS,PARTS,act,newRound,turnValve,frame,hideMenu,
 })();
 </script>
 
-<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");</script>
+<script data-offline>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();</script>
 </body>
 </html>

@@ -5198,6 +5198,6 @@ window.__A={ENG,MSG,MAN,AV,stepMan,startUnload,snap(){rigY=null;},fx(dt){stepTra
 })();}catch(e){const st=document.getElementById("status");st.textContent="המשחק לא הצליח לעלות בדפדפן הזה: "+e.message;st.classList.add("bad");}
 </script>
 
-<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");</script>
+<script data-offline>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();</script>
 </body>
 </html>

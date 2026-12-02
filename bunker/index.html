@@ -4848,6 +4848,6 @@ window.__B={goBalcony,get ONBAL(){return ONBAL},handModel,CREW,get G(){return G}
 })();
 </script>
 
-<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");</script>
+<script data-offline>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();</script>
 </body>
 </html>

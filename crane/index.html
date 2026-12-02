@@ -4097,6 +4097,6 @@ window.__C={STD,get ENV(){return ENV},makeEnv,OPT,setTime,pressBtn,THREE,cam,sce
 })();
 </script>
 
-<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");</script>
+<script data-offline>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();</script>
 </body>
 </html>

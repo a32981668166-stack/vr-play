@@ -89,6 +89,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
 .chip{background:rgba(18,17,28,.8);color:var(--ink);padding:8px 12px;border-radius:10px;font-weight:500;pointer-events:auto;font-variant-numeric:tabular-nums;border:1px solid var(--line)}
 </style>
 
+<link rel="manifest" href="manifest.json">
 </head>
 <body>
 <canvas id="scene" aria-label="רכבת הרים"></canvas>
@@ -5092,5 +5093,6 @@ let DBG=null;window.__R={vrmenu(){mode="vrmenu";overlay.hidden=true;board.visibl
 })();}catch(e){const st=document.getElementById("status");st.textContent="המשחק לא הצליח לעלות בדפדפן הזה: "+e.message;st.classList.add("bad");}
 </script>
 
+<script data-offline>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();</script>
 </body>
 </html>
