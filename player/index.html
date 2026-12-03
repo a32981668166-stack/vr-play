@@ -53,7 +53,7 @@ button:disabled{opacity:.4;cursor:default}
   <div class="row" id="modes"></div>
   <div class="row"><button id="flat" class="go" disabled>צפייה במסך</button><button id="enter" class="vr" disabled>כניסה למשקפיים</button></div>
   <p class="sub" style="margin-top:12px;font-size:14px">במשקפיים: הדק = תפריט שליטה, ג'ויסטיק ימינה ושמאלה = קפיצה 10 שניות, כפתור B או Y = הסתרת התפריט.</p>
-  <div id="ver">גרסה 03.12 13:37</div>
+  <div id="ver">גרסה 03.12 14:01</div>
 </div></div>
 <div id="bar"><button id="bBack">תפריט</button><button id="bPlay">⏸</button><input id="seek" type="range" min="0" max="1000" value="0"><span id="time">0:00 / 0:00</span><button id="bCenter">מרכוז</button></div>
 <script>/**
@@ -3697,7 +3697,7 @@ button:disabled{opacity:.4;cursor:default}
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);
-const MODES=[["360","360"],["360tb","360 תלת-ממד"],["180sbs","180 תלת-ממד"],["180","180"]];
+const MODES=[["flat","סרטון רגיל"],["360","360"],["360tb","360 תלת-ממד"],["180sbs","180 תלת-ממד"],["180","180"]];
 let mode="360",url=null;
 const modesEl=$("modes");
 function drawModes(){modesEl.innerHTML="";for(const[k,h]of MODES){const b=document.createElement("button");b.textContent=h;if(k===mode)b.className="on";b.onclick=()=>{mode=k;drawModes();if(video.src)buildSphere();};modesEl.appendChild(b);}}
@@ -3718,11 +3718,12 @@ function sphereGeo(half,u0,u1,v0,v1){const g=half?new THREE.SphereGeometry(20,64
   const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,u0+uv.getX(i)*(u1-u0),v0+uv.getY(i)*(v1-v0));return g;}
 function buildSphere(){for(const m of eyes){world.remove(m);m.geometry.dispose();}eyes=[];
   const mat=new THREE.MeshBasicMaterial({map:vtex,toneMapped:false});const inXR=R.xr.isPresenting;
-  if(mode==="360"||mode==="180"){const m=new THREE.Mesh(sphereGeo(mode==="180",0,1,0,1),mat);eyes.push(m);}
+  if(mode==="flat"){const ar=(video.videoWidth||16)/(video.videoHeight||9),w=4;const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w/ar),mat);m.position.z=-3.2;eyes.push(m);}
+  else if(mode==="360"||mode==="180"){const m=new THREE.Mesh(sphereGeo(mode==="180",0,1,0,1),mat);eyes.push(m);}
   else{const tb=mode==="360tb",half=mode==="180sbs";
     const L=new THREE.Mesh(tb?sphereGeo(half,0,1,.5,1):sphereGeo(half,0,.5,0,1),mat),Rm=new THREE.Mesh(tb?sphereGeo(half,0,1,0,.5):sphereGeo(half,.5,1,0,1),mat);
     L.layers.set(inXR?1:0);Rm.layers.set(2);eyes.push(L,Rm);}
-  for(const m of eyes){m.position.y=1.6;world.add(m);}}
+  for(const m of eyes){m.position.y=1.6;world.add(m);}scene.background=mode==="flat"?new THREE.Color(0x101418):BG;}
 $("pick").onchange=e=>{const f=e.target.files[0];if(!f)return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);video.src=url;$("fname").textContent=f.name;
   const n=f.name.toLowerCase();if(/_tb|top.?bottom|_ou|3dv/.test(n))mode="360tb";else if(/180/.test(n)&&/sbs|_lr|3dh/.test(n))mode="180sbs";else if(/180/.test(n))mode="180";drawModes();
   buildSphere();info("בודק את הקובץ…","#9aa7b4");$("flat").disabled=true;$("enter").disabled=true;clearTimeout(chkT);chkT=setTimeout(()=>{if(!video.videoWidth)bad("הקובץ לא נפתח. כנראה פורמט שהמשקפיים לא מנגנים.");},10000);};
@@ -3732,7 +3733,8 @@ video.addEventListener("error",()=>{if(video.src)bad("המשקפיים לא מצ
 video.addEventListener("loadedmetadata",()=>{clearTimeout(chkT);const w=video.videoWidth,h=video.videoHeight;
   if(!w){bad("בקובץ אין תמונה שאפשר להציג.");return;}
   if(w>4096||h>4096){bad("הרזולוציה "+w+"×"+h+" גבוהה מדי למשקפיים.");return;}
-  info("הקובץ תקין: "+w+"×"+h,"#3fb27f");$("flat").disabled=false;$("enter").disabled=!xrOk;});
+  const ar=w/h;let kind="";if(ar>1.5&&ar<1.9){mode="flat";kind="סרטון רגיל (לא 360)";}else if(ar>.9&&ar<1.1){mode="360tb";kind="360 תלת-ממד";}else if(ar>1.9&&ar<2.1&&mode==="flat")mode="360";drawModes();buildSphere();
+  info("הקובץ תקין: "+w+"×"+h+(kind?" · זוהה: "+kind:""),"#3fb27f");$("flat").disabled=false;$("enter").disabled=!xrOk;});
 // ---------- sound + haptics ----------
 let AC=null;function beep(f=900){try{AC=AC||new AudioContext();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.setValueAtTime(.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.08);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+.09);}catch(e){}}
 function buzz(src,a=.5,ms=40){const h=src&&src.gamepad&&src.gamepad.hapticActuators&&src.gamepad.hapticActuators[0];if(h&&h.pulse)h.pulse(a,ms);}
