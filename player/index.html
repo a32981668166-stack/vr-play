@@ -32,6 +32,15 @@ button.go{background:var(--acc);color:#0d1712;flex:1}
 button.vr{background:var(--acc2);color:#fff;flex:1}
 button:disabled{opacity:.4;cursor:default}
 .file{display:block;text-align:center;background:#2b333c;margin-bottom:6px}
+#menu{overflow:auto;align-items:flex-start}
+#lib{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+#lib button{padding:20px 12px;font-size:21px;background:#26303a}
+#lib button.on{background:#f2b33d;color:#16171c}
+#lib p{grid-column:1/-1;margin:0}
+#admin{margin-top:16px;color:var(--sub)}#admin summary{cursor:pointer;font-size:16px;padding:6px 0}
+#alist div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:15px;color:var(--txt);word-break:break-all}
+#alist button{padding:8px 12px;font-size:15px;background:#5a2a2a}
+#libmsg{min-height:20px;margin:6px 0;font-size:15px;color:var(--txt)}
 #vinfo{font-size:16px;min-height:20px;margin-bottom:8px;font-weight:600}
 #fname{color:var(--sub);font-size:15px;min-height:20px;margin-bottom:8px;word-break:break-all}
 #ver{color:#6d7884;font-size:13px;margin-top:14px}
@@ -46,14 +55,19 @@ button:disabled{opacity:.4;cursor:default}
 <canvas id="scene"></canvas>
 <div id="menu"><div class="card">
   <h1>נגן 360</h1>
-  <p class="sub">בוחרים סרטון ששמור במשקפיים או במחשב ורואים אותו מסביב. בלי אינטרנט, בלי פרסומות.</p>
-  <label class="file">בחירת סרטון<input id="pick" type="file" accept="video/*" hidden></label>
+  <p class="sub">בוחרים סרטון ונכנסים למשקפיים.</p>
+  <div id="lib"></div>
   <div id="fname"></div>
   <div id="vinfo"></div>
   <div class="row" id="modes"></div>
   <div class="row"><button id="flat" class="go" disabled>צפייה במסך</button><button id="enter" class="vr" disabled>כניסה למשקפיים</button></div>
   <p class="sub" style="margin-top:12px;font-size:14px">במשקפיים: הדק = תפריט שליטה, ג'ויסטיק ימינה ושמאלה = קפיצה 10 שניות, כפתור B או Y = הסתרת התפריט.</p>
-  <div id="ver">גרסה 03.12 14:01</div>
+  <details id="admin"><summary>ניהול סרטונים</summary>
+    <label class="file">הוספת סרטונים לספרייה<input id="addlib" type="file" accept="video/*" multiple hidden></label>
+    <div id="libmsg"></div><div id="alist"></div>
+    <label class="file">צפייה בסרטון מהקבצים בלי לשמור<input id="pick" type="file" accept="video/*" hidden></label>
+  </details>
+  <div id="ver">גרסה 03.12 20:03</div>
 </div></div>
 <div id="bar"><button id="bBack">תפריט</button><button id="bPlay">⏸</button><input id="seek" type="range" min="0" max="1000" value="0"><span id="time">0:00 / 0:00</span><button id="bCenter">מרכוז</button></div>
 <script>/**
@@ -3724,9 +3738,34 @@ function buildSphere(){for(const m of eyes){world.remove(m);m.geometry.dispose()
     const L=new THREE.Mesh(tb?sphereGeo(half,0,1,.5,1):sphereGeo(half,0,.5,0,1),mat),Rm=new THREE.Mesh(tb?sphereGeo(half,0,1,0,.5):sphereGeo(half,.5,1,0,1),mat);
     L.layers.set(inXR?1:0);Rm.layers.set(2);eyes.push(L,Rm);}
   for(const m of eyes){m.position.y=1.6;world.add(m);}scene.background=mode==="flat"?new THREE.Color(0x101418):BG;}
-$("pick").onchange=e=>{const f=e.target.files[0];if(!f)return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);video.src=url;$("fname").textContent=f.name;
-  const n=f.name.toLowerCase();if(/_tb|top.?bottom|_ou|3dv/.test(n))mode="360tb";else if(/180/.test(n)&&/sbs|_lr|3dh/.test(n))mode="180sbs";else if(/180/.test(n))mode="180";drawModes();
-  buildSphere();info("בודק את הקובץ…","#9aa7b4");$("flat").disabled=true;$("enter").disabled=true;clearTimeout(chkT);chkT=setTimeout(()=>{if(!video.videoWidth)bad("הקובץ לא נפתח. כנראה פורמט שהמשקפיים לא מנגנים.");},10000);};
+$("pick").onchange=e=>{const f=e.target.files[0];if(f)loadFile(f);};
+function loadFile(f,label){if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);video.src=url;$("fname").textContent=label||f.name;
+  const n=(label||f.name).toLowerCase();if(/_tb|top.?bottom|_ou|3dv/.test(n))mode="360tb";else if(/180/.test(n)&&/sbs|_lr|3dh/.test(n))mode="180sbs";else if(/180/.test(n))mode="180";drawModes();
+  buildSphere();info("בודק את הקובץ…","#9aa7b4");$("flat").disabled=true;$("enter").disabled=true;clearTimeout(chkT);chkT=setTimeout(()=>{if(!video.videoWidth)bad("הקובץ לא נפתח. כנראה פורמט שהמשקפיים לא מנגנים.");},10000);}
+// ---------- library: videos copied once into the browser's private storage (OPFS) ----------
+let vdir=null;
+async function libDir(){if(vdir)return vdir;if(!navigator.storage||!navigator.storage.getDirectory)return null;vdir=await (await navigator.storage.getDirectory()).getDirectoryHandle("videos",{create:true});return vdir;}
+const enc=n=>"v"+[...new TextEncoder().encode(n)].map(b=>b.toString(16).padStart(2,"0")).join(""),dec=k=>{try{return new TextDecoder().decode(new Uint8Array(k.slice(1).match(/../g).map(h=>parseInt(h,16))));}catch(e){return k;}};
+const nice=n=>n.replace(/\.[^.]+$/,"").replace(/[_-]+/g," ");
+const mb=b=>b>1e9?(b/1e9).toFixed(1)+" GB":(b/1e6|0)+" MB";
+async function drawLib(){const L=$("lib"),A=$("alist");L.innerHTML="";A.innerHTML="";let d=null;try{d=await libDir();}catch(e){}
+  if(!d){L.innerHTML='<p class="sub">הדפדפן הזה לא תומך בספרייה. אפשר לצפות בסרטון מהקבצים דרך "ניהול סרטונים".</p>';return;}
+  const items=[];for await(const[n,h]of d.entries())if(h.kind==="file"&&/^v[0-9a-f]+$/.test(n))items.push([n,(await h.getFile()).size,dec(n)]);items.sort((a,b)=>a[2].localeCompare(b[2],"he"));
+  if(!items.length){L.innerHTML='<p class="sub">אין עדיין סרטונים. מוסיפים אותם ב"ניהול סרטונים" למטה.</p>';}
+  for(const[n,sz,nm]of items){const b=document.createElement("button");b.textContent=nice(nm);
+    b.onclick=async()=>{for(const x of L.children)x.classList.toggle("on",x===b);beep();loadFile(await (await d.getFileHandle(n)).getFile(),nm);};L.appendChild(b);
+    const r=document.createElement("div"),t=document.createElement("span"),del=document.createElement("button");t.textContent=nm+" · "+mb(sz);del.textContent="מחיקה";
+    del.onclick=async()=>{if(!confirm("למחוק את "+nm+"?"))return;await d.removeEntry(n);drawLib();};r.append(t,del);A.appendChild(r);}
+  if(navigator.storage.estimate){const e=await navigator.storage.estimate();$("libmsg").textContent="תפוס: "+mb(e.usage||0)+" מתוך "+mb(e.quota||0);}}
+$("addlib").onchange=async e=>{const fs=[...e.target.files];e.target.value="";const M=$("libmsg");let d=null;try{d=await libDir();}catch(x){}
+  if(!d){M.textContent="הדפדפן הזה לא תומך בשמירת סרטונים.";return;}
+  if(navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+  for(let i=0;i<fs.length;i++){const f=fs[i];let done=0;
+    try{const w=await (await d.getFileHandle(enc(f.name),{create:true})).createWritable();
+      await f.stream().pipeThrough(new TransformStream({transform(c,ctl){done+=c.byteLength;M.textContent="מעתיק "+(i+1)+"/"+fs.length+": "+f.name+" · "+(done*100/f.size|0)+"%";ctl.enqueue(c);}})).pipeTo(w);}
+    catch(x){M.textContent="ההעתקה של "+f.name+" נכשלה: "+x.message;try{await d.removeEntry(enc(f.name));}catch(y){}vdir=null;await drawLib();return;}}
+  await drawLib();M.textContent="נוספו "+fs.length+" סרטונים. "+M.textContent;buzz(null);};
+drawLib();
 let chkT=0;const info=(t,c)=>{const v=$("vinfo");v.textContent=t;v.style.color=c;};
 function bad(t){clearTimeout(chkT);info(t+" צריך קובץ MP4 בקידוד H.264, ברזולוציה עד 4K (3840 רוחב).","#ff8a7a");$("flat").disabled=true;$("enter").disabled=true;}
 video.addEventListener("error",()=>{if(video.src)bad("המשקפיים לא מצליחים לנגן את הקובץ הזה.");});
