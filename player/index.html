@@ -51,7 +51,7 @@ button:disabled{opacity:.4;cursor:default}
   <div class="row" id="modes"></div>
   <div class="row"><button id="flat" class="go" disabled>צפייה במסך</button><button id="enter" class="vr" disabled>כניסה למשקפיים</button></div>
   <p class="sub" style="margin-top:12px;font-size:14px">במשקפיים: הדק = תפריט שליטה, ג'ויסטיק ימינה ושמאלה = קפיצה 10 שניות, כפתור B או Y = הסתרת התפריט.</p>
-  <div id="ver">גרסה 02.12 17:24</div>
+  <div id="ver">גרסה 03.12 13:31</div>
 </div></div>
 <div id="bar"><button id="bBack">תפריט</button><button id="bPlay">⏸</button><input id="seek" type="range" min="0" max="1000" value="0"><span id="time">0:00 / 0:00</span><button id="bCenter">מרכוז</button></div>
 <script>/**
@@ -3746,7 +3746,7 @@ function toMenu(){video.pause();$("menu").style.display="flex";$("bar").style.di
 // ---------- VR ----------
 let xrOk=false,session=null;
 if(navigator.xr)navigator.xr.isSessionSupported("immersive-vr").then(s=>{xrOk=s;if(video.src)$("enter").disabled=!s;}).catch(()=>{});
-$("enter").onclick=async()=>{if(!xrOk)return;try{session=await navigator.xr.requestSession("immersive-vr",{optionalFeatures:["local-floor","layers"]});
+$("enter").onclick=async()=>{if(!xrOk)return;try{session=await navigator.xr.requestSession("immersive-vr",{optionalFeatures:["local-floor"]});
   await R.xr.setSession(session);{const bl=session.renderState.baseLayer;if(bl&&"fixedFoveation" in bl)bl.fixedFoveation=0;}if(session.updateTargetFrameRate&&session.supportedFrameRates&&[...session.supportedFrameRates].includes(90))session.updateTargetFrameRate(90).catch(()=>{});
   $("menu").style.display="none";buildSphere();useMediaLayer();video.play().catch(()=>{});panel.visible=true;drawPanel();setTimeout(recenter,300);
   session.addEventListener("end",()=>{session=null;mediaLayer=null;scene.background=BG;R.setClearColor(0x000000,1);buildSphere();toMenu();});}catch(e){alert("לא ניתן להיכנס למשקפיים: "+e.message);}};
