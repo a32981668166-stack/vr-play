@@ -67,7 +67,7 @@ button:disabled{opacity:.4;cursor:default}
     <div id="libmsg"></div><div id="alist"></div>
     <label class="file">צפייה בסרטון מהקבצים בלי לשמור<input id="pick" type="file" accept="video/*" hidden></label>
   </details>
-  <div id="ver">גרסה 03.12 20:03</div>
+  <div id="ver">גרסה 03.12 20:23</div>
 </div></div>
 <div id="bar"><button id="bBack">תפריט</button><button id="bPlay">⏸</button><input id="seek" type="range" min="0" max="1000" value="0"><span id="time">0:00 / 0:00</span><button id="bCenter">מרכוז</button></div>
 <script>/**
@@ -3732,12 +3732,32 @@ function sphereGeo(half,u0,u1,v0,v1){const g=half?new THREE.SphereGeometry(20,64
   const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,u0+uv.getX(i)*(u1-u0),v0+uv.getY(i)*(v1-v0));return g;}
 function buildSphere(){for(const m of eyes){world.remove(m);m.geometry.dispose();}eyes=[];
   const mat=new THREE.MeshBasicMaterial({map:vtex,toneMapped:false});const inXR=R.xr.isPresenting;
-  if(mode==="flat"){const ar=(video.videoWidth||16)/(video.videoHeight||9),w=4;const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w/ar),mat);m.position.z=-3.2;eyes.push(m);}
+  if(mode==="flat"){const ar=(video.videoWidth||16)/(video.videoHeight||9),w=SW;const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w/ar),mat);m.position.z=SZ+.02;m.userData.y=SY;eyes.push(m);}
   else if(mode==="360"||mode==="180"){const m=new THREE.Mesh(sphereGeo(mode==="180",0,1,0,1),mat);eyes.push(m);}
   else{const tb=mode==="360tb",half=mode==="180sbs";
     const L=new THREE.Mesh(tb?sphereGeo(half,0,1,.5,1):sphereGeo(half,0,.5,0,1),mat),Rm=new THREE.Mesh(tb?sphereGeo(half,0,1,0,.5):sphereGeo(half,.5,1,0,1),mat);
     L.layers.set(inXR?1:0);Rm.layers.set(2);eyes.push(L,Rm);}
-  for(const m of eyes){m.position.y=1.6;world.add(m);}scene.background=mode==="flat"?new THREE.Color(0x101418):BG;}
+  for(const m of eyes){m.position.y=m.userData.y||1.6;world.add(m);}const fl=mode==="flat";if(fl)cinema();if(cine)cine.visible=fl;scene.background=fl?CBG:BG;}
+// ---------- cinema: a private movie theatre around regular (flat) videos ----------
+const SW=7.2,SY=3.3,SZ=-8.5,CBG=new THREE.Color(0x020203);let cine=null;
+function cinema(){if(cine)return;cine=new THREE.Group();world.add(cine);
+  const L=(c)=>new THREE.MeshLambertMaterial({color:c});
+  const room=new THREE.Mesh(new THREE.BoxGeometry(13,7.5,21),[L(0x3a1418),L(0x3a1418),L(0x0b0b0d),L(0x2a1013),L(0x150708),L(0x3a1418)].map(m=>(m.side=THREE.BackSide,m)));room.position.set(0,3.75,-1.5);cine.add(room);
+  const wallF=new THREE.Mesh(new THREE.PlaneGeometry(13,7.5),L(0x0c0c0e));wallF.position.set(0,3.75,SZ-.05);cine.add(wallF);
+  const frame=new THREE.Mesh(new THREE.PlaneGeometry(SW+.5,SW*9/16+.5),new THREE.MeshBasicMaterial({color:0x000000}));frame.position.set(0,SY,SZ);cine.add(frame);
+  const cg=new THREE.BoxGeometry(1.4,7.5,.3),cm=L(0x6e0d16);for(const x of[-1,1]){const c=new THREE.Mesh(cg,cm);c.position.set(x*(SW/2+1.1),3.75,SZ+.2);cine.add(c);}
+  const stage=new THREE.Mesh(new THREE.BoxGeometry(13,.5,1.6),L(0x1a0b0d));stage.position.set(0,.25,SZ+.8);cine.add(stage);
+  // seats: rows on rising steps behind and in front of the viewer, viewer's own seat left empty
+  const sg=new THREE.BoxGeometry(.52,.45,.5),bg=new THREE.BoxGeometry(.52,.6,.1),sm=L(0x7a1420),pos=[];
+  for(let r=-3;r<=4;r++)for(let c=-7;c<=7;c++){if(r===0&&c===0)continue;if(Math.abs(c)===4)continue;pos.push([c*.62,Math.max(0,r)*.32,r*1.15]);}
+  const seat=new THREE.InstancedMesh(sg,sm,pos.length),back=new THREE.InstancedMesh(bg,sm,pos.length),m4=new THREE.Matrix4();
+  pos.forEach(([x,y,z],i)=>{m4.makeTranslation(x,y+.225,z);seat.setMatrixAt(i,m4);m4.makeTranslation(x,y+.75,z+.3);back.setMatrixAt(i,m4);});cine.add(seat,back);
+  const steps=new THREE.InstancedMesh(new THREE.BoxGeometry(13,.32,1.15),L(0x1c0d10),4);for(let r=1;r<=4;r++){m4.makeTranslation(0,r*.32-.16,r*1.15);steps.setMatrixAt(r-1,m4);}cine.add(steps);
+  // aisle lights (emissive, no real lights)
+  const al=new THREE.InstancedMesh(new THREE.BoxGeometry(.08,.04,.08),new THREE.MeshBasicMaterial({color:0xffb347}),16);let k=0;
+  for(let r=-3;r<=4;r++)for(const sx of[-1,1]){m4.makeTranslation(sx*4*.62,Math.max(0,r)*.32+.05,r*1.15-.5);al.setMatrixAt(k++,m4);}cine.add(al);
+  cine.add(new THREE.HemisphereLight(0x8a90b0,0x200a0c,.35));
+  const sl=new THREE.DirectionalLight(0xb8c4ff,.35);sl.position.set(0,3,SZ+1);sl.target.position.set(0,1,4);cine.add(sl,sl.target);}
 $("pick").onchange=e=>{const f=e.target.files[0];if(f)loadFile(f);};
 function loadFile(f,label){if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);video.src=url;$("fname").textContent=label||f.name;
   const n=(label||f.name).toLowerCase();if(/_tb|top.?bottom|_ou|3dv/.test(n))mode="360tb";else if(/180/.test(n)&&/sbs|_lr|3dh/.test(n))mode="180sbs";else if(/180/.test(n))mode="180";drawModes();
