@@ -32,6 +32,7 @@ button.go{background:var(--acc);color:#0d1712;flex:1}
 button.vr{background:var(--acc2);color:#fff;flex:1}
 button:disabled{opacity:.4;cursor:default}
 .file{display:block;text-align:center;background:#2b333c;margin-bottom:6px}
+#vinfo{font-size:16px;min-height:20px;margin-bottom:8px;font-weight:600}
 #fname{color:var(--sub);font-size:15px;min-height:20px;margin-bottom:8px;word-break:break-all}
 #ver{color:#6d7884;font-size:13px;margin-top:14px}
 #bar{position:fixed;left:0;right:0;bottom:0;display:none;align-items:center;gap:10px;padding:12px 16px;background:rgba(10,12,14,.7);z-index:4}
@@ -48,10 +49,11 @@ button:disabled{opacity:.4;cursor:default}
   <p class="sub">בוחרים סרטון ששמור במשקפיים או במחשב ורואים אותו מסביב. בלי אינטרנט, בלי פרסומות.</p>
   <label class="file">בחירת סרטון<input id="pick" type="file" accept="video/*" hidden></label>
   <div id="fname"></div>
+  <div id="vinfo"></div>
   <div class="row" id="modes"></div>
   <div class="row"><button id="flat" class="go" disabled>צפייה במסך</button><button id="enter" class="vr" disabled>כניסה למשקפיים</button></div>
   <p class="sub" style="margin-top:12px;font-size:14px">במשקפיים: הדק = תפריט שליטה, ג'ויסטיק ימינה ושמאלה = קפיצה 10 שניות, כפתור B או Y = הסתרת התפריט.</p>
-  <div id="ver">גרסה 03.12 13:31</div>
+  <div id="ver">גרסה 03.12 13:34</div>
 </div></div>
 <div id="bar"><button id="bBack">תפריט</button><button id="bPlay">⏸</button><input id="seek" type="range" min="0" max="1000" value="0"><span id="time">0:00 / 0:00</span><button id="bCenter">מרכוז</button></div>
 <script>/**
@@ -3723,7 +3725,14 @@ function buildSphere(){for(const m of eyes){world.remove(m);m.geometry.dispose()
   for(const m of eyes){m.position.y=1.6;world.add(m);}}
 $("pick").onchange=e=>{const f=e.target.files[0];if(!f)return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);video.src=url;$("fname").textContent=f.name;
   const n=f.name.toLowerCase();if(/_tb|top.?bottom|_ou|3dv/.test(n))mode="360tb";else if(/180/.test(n)&&/sbs|_lr|3dh/.test(n))mode="180sbs";else if(/180/.test(n))mode="180";drawModes();
-  buildSphere();$("flat").disabled=false;$("enter").disabled=!xrOk;};
+  buildSphere();info("בודק את הקובץ…","#9aa7b4");$("flat").disabled=true;$("enter").disabled=true;clearTimeout(chkT);chkT=setTimeout(()=>{if(!video.videoWidth)bad("הקובץ לא נפתח. כנראה פורמט שהמשקפיים לא מנגנים.");},10000);};
+let chkT=0;const info=(t,c)=>{const v=$("vinfo");v.textContent=t;v.style.color=c;};
+function bad(t){clearTimeout(chkT);info(t+" צריך קובץ MP4 בקידוד H.264, ברזולוציה עד 4K (3840 רוחב).","#ff8a7a");$("flat").disabled=true;$("enter").disabled=true;}
+video.addEventListener("error",()=>{if(video.src)bad("המשקפיים לא מצליחים לנגן את הקובץ הזה.");});
+video.addEventListener("loadedmetadata",()=>{clearTimeout(chkT);const w=video.videoWidth,h=video.videoHeight;
+  if(!w){bad("בקובץ אין תמונה שאפשר להציג.");return;}
+  if(w>4096||h>4096){bad("הרזולוציה "+w+"×"+h+" גבוהה מדי למשקפיים.");return;}
+  info("הקובץ תקין: "+w+"×"+h,"#3fb27f");$("flat").disabled=false;$("enter").disabled=!xrOk;});
 // ---------- sound + haptics ----------
 let AC=null;function beep(f=900){try{AC=AC||new AudioContext();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.setValueAtTime(.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.08);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+.09);}catch(e){}}
 function buzz(src,a=.5,ms=40){const h=src&&src.gamepad&&src.gamepad.hapticActuators&&src.gamepad.hapticActuators[0];if(h&&h.pulse)h.pulse(a,ms);}
@@ -3745,7 +3754,7 @@ $("seek").oninput=e=>{if(isFinite(video.duration))video.currentTime=e.target.val
 function toMenu(){video.pause();$("menu").style.display="flex";$("bar").style.display="none";}
 // ---------- VR ----------
 let xrOk=false,session=null;
-if(navigator.xr)navigator.xr.isSessionSupported("immersive-vr").then(s=>{xrOk=s;if(video.src)$("enter").disabled=!s;}).catch(()=>{});
+if(navigator.xr)navigator.xr.isSessionSupported("immersive-vr").then(s=>{xrOk=s;if(video.videoWidth)$("enter").disabled=!s;}).catch(()=>{});
 $("enter").onclick=async()=>{if(!xrOk)return;try{session=await navigator.xr.requestSession("immersive-vr",{optionalFeatures:["local-floor"]});
   await R.xr.setSession(session);{const bl=session.renderState.baseLayer;if(bl&&"fixedFoveation" in bl)bl.fixedFoveation=0;}if(session.updateTargetFrameRate&&session.supportedFrameRates&&[...session.supportedFrameRates].includes(90))session.updateTargetFrameRate(90).catch(()=>{});
   $("menu").style.display="none";buildSphere();useMediaLayer();video.play().catch(()=>{});panel.visible=true;drawPanel();setTimeout(recenter,300);
