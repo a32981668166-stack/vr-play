@@ -67,7 +67,7 @@ button:disabled{opacity:.4;cursor:default}
     <div id="libmsg"></div><div id="alist"></div>
     <label class="file">צפייה בסרטון מהקבצים בלי לשמור<input id="pick" type="file" accept="video/*" hidden></label>
   </details>
-  <div id="ver">גרסה 03.12 20:31</div>
+  <div id="ver">גרסה 04.12 11:17</div>
 </div></div>
 <div id="bar"><button id="bBack">תפריט</button><button id="bPlay">⏸</button><input id="seek" type="range" min="0" max="1000" value="0"><span id="time">0:00 / 0:00</span><button id="bCenter">מרכוז</button></div>
 <script>/**
@@ -3733,7 +3733,11 @@ function sphereGeo(half,u0,u1,v0,v1){const g=half?new THREE.SphereGeometry(20,64
   const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,u0+uv.getX(i)*(u1-u0),v0+uv.getY(i)*(v1-v0));return g;}
 function buildSphere(){for(const m of eyes){world.remove(m);m.geometry.dispose();}eyes=[];
   const mat=new THREE.MeshBasicMaterial({map:vtex,toneMapped:false});const inXR=R.xr.isPresenting;
-  if(mode==="flat"){const ar=(video.videoWidth||16)/(video.videoHeight||9),w=SW;const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w/ar),mat);m.position.z=SZ+.02;m.userData.y=SY;eyes.push(m);}
+  if(mode==="flat"){const ar=(video.videoWidth||16)/(video.videoHeight||9),w=SW;const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w/ar),mat);m.position.z=SZ+.02;m.userData.y=SY;eyes.push(m);
+    // reflection of the film on the polished floor in front of the screen (flipped UVs, fades toward the viewer)
+    const rg=new THREE.PlaneGeometry(w,RL),ru=rg.attributes.uv;for(let i=0;i<ru.count;i++)ru.setY(i,(1-ru.getY(i))*.5);
+    const rf=new THREE.Mesh(rg,new THREE.MeshBasicMaterial({map:vtex,alphaMap:fadeTex(),transparent:true,opacity:.28,depthWrite:false,toneMapped:false}));
+    rf.rotation.x=-Math.PI/2;rf.position.z=SZ+RL/2;rf.userData.y=.004;rf.renderOrder=1;eyes.push(rf);}
   else if(mode==="360"||mode==="180"){const m=new THREE.Mesh(sphereGeo(mode==="180",0,1,0,1),mat);eyes.push(m);}
   else{const tb=mode==="360tb",half=mode==="180sbs";
     const L=new THREE.Mesh(tb?sphereGeo(half,0,1,.5,1):sphereGeo(half,0,.5,0,1),mat),Rm=new THREE.Mesh(tb?sphereGeo(half,0,1,0,.5):sphereGeo(half,.5,1,0,1),mat);
@@ -3741,18 +3745,19 @@ function buildSphere(){for(const m of eyes){world.remove(m);m.geometry.dispose()
   for(const m of eyes){m.position.y=m.userData.y||1.6;world.add(m);}const fl=mode==="flat";if(fl)cinema();if(cine)cine.visible=fl;scene.background=fl?CBG:BG;}
 // ---------- cinema: a private home theatre around regular (flat) videos ----------
 // Real CC0 assets from Poly Haven: leather armchair, velvet, carpet, wood panels (see CREDITS.md)
-const SW=5.4,SY=2.05,SZ=-6.9,CBG=new THREE.Color(0x020203);let cine=null,cHemi=null,cKey=null;
+const RL=3.4,SW=5.4,SY=2.05,SZ=-6.9,CBG=new THREE.Color(0x020203);let cine=null,cHemi=null,cKey=null,fadeT=null;
+function fadeTex(){if(fadeT)return fadeT;const c=document.createElement("canvas");c.width=4;c.height=256;const x=c.getContext("2d"),g=x.createLinearGradient(0,256,0,0);g.addColorStop(0,"#fff");g.addColorStop(.25,"#777");g.addColorStop(.55,"#000");x.fillStyle=g;x.fillRect(0,0,4,256);fadeT=new THREE.CanvasTexture(c);return fadeT;}
 const tl=new THREE.TextureLoader();
 function ctex(k,rx,ry,col){const t=tl.load(CINE[k]);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());if(col)t.encoding=THREE.sRGBEncoding;return t;}
 function cmat(n,rx,ry,color,rough){return new THREE.MeshStandardMaterial({map:ctex(n+"_Diffuse",rx,ry,true),normalMap:ctex(n+"_nor_gl",rx,ry,false),color,roughness:rough,metalness:0});}
 function box(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);cine.add(o);return o;}
 function plane(w,h,m,x,y,z,ry,rx){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);o.position.set(x,y,z);o.rotation.set(rx||0,ry||0,0,"YXZ");cine.add(o);return o;}
 function cinema(){if(cine)return;cine=new THREE.Group();world.add(cine);
-  const W=7.6,D=11,H=3.4,z0=SZ-.25,zc=z0+D/2,lowZ=-1.2,LO=-.42;   // room: front area sunk 42 cm, viewer on the raised platform
+  const W=7.6,D=11,H=3.4,z0=SZ-.25,zc=z0+D/2,lowZ=SZ+RL,LO=0;   // room: polished floor in front of the screen, carpet under the viewer
   const velvet=cmat("velour_velvet",4,2,0x8a2430,.9),velvetDk=cmat("velour_velvet",3,2,0x1a0a0d,.95),curt=cmat("velour_velvet",1.5,3,0x7a121c,.85);
   const carpet=cmat("dirty_carpet",3,4,0x3a2a30,1),carpetHi=cmat("dirty_carpet",3,2,0x3a2a30,1),wood=cmat("dark_paneled_wood",5,1,0xc89a74,.55);
   // floors: low front pit and the viewer's platform with a wooden step edge
-  plane(W,lowZ-z0,carpet,0,LO,(z0+lowZ)/2,0,-Math.PI/2);plane(W,z0+D-lowZ,carpetHi,0,0,(lowZ+z0+D)/2,0,-Math.PI/2);box(W,-LO,.06,wood,0,LO/2,lowZ);
+  plane(W,lowZ-z0,new THREE.MeshStandardMaterial({color:0x0d0b0d,roughness:.3,metalness:0}),0,.002,(z0+lowZ)/2,0,-Math.PI/2);plane(W,z0+D-lowZ,carpetHi,0,0,(lowZ+z0+D)/2,0,-Math.PI/2);box(W,.012,.08,wood,0,.006,lowZ);
   // walls: velvet acoustic panels above a wood wainscot
   for(const sx of[-1,1]){plane(D,H-1,velvet,sx*W/2,1+ (H-1)/2+LO/2,zc,-sx*Math.PI/2);plane(D,1-LO,wood,sx*(W/2-.005),(1+LO)/2,zc,-sx*Math.PI/2);}
   plane(W,H-LO,velvetDk,0,(H+LO)/2,z0,0);plane(W,H-LO,velvet,0,(H+LO)/2,z0+D,Math.PI);
@@ -3763,15 +3768,14 @@ function cinema(){if(cine)return;cine=new THREE.Group();world.add(cine);
   // screen: black velvet masking border, curtains, wooden stage
   plane(SW+.36,SW*9/16+.36,new THREE.MeshBasicMaterial({color:0x050505}),0,SY,SZ,0);
   for(const sx of[-1,1]){const c=box(1.15,H-LO,.25,curt,sx*(SW/2+.75),(H+LO)/2,SZ+.2);c.scale.z=1;}
-  box(W,.3,.9,wood,0,LO+.15,SZ+.5);
   // wall sconces: warm emissive glow, no real lights
   const gc=document.createElement("canvas");gc.width=gc.height=256;const gx=gc.getContext("2d"),gr=gx.createRadialGradient(128,128,0,128,128,128);gr.addColorStop(0,"rgba(255,190,120,.75)");gr.addColorStop(.35,"rgba(255,150,70,.28)");gr.addColorStop(1,"rgba(255,120,40,0)");gx.fillStyle=gr;gx.fillRect(0,0,256,256);
   const gt=new THREE.CanvasTexture(gc);gt.encoding=THREE.sRGBEncoding;const sm=new THREE.MeshBasicMaterial({color:0xffd9a8}),gm=new THREE.MeshBasicMaterial({map:gt,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
   for(const sx of[-1,1])for(const z of[-4.2,-1.2,1.8]){box(.05,.22,.08,sm,sx*(W/2-.03),2.1,z);const g=plane(1.3,1.6,gm,sx*(W/2-.02),2.15,z,-sx*Math.PI/2);g.renderOrder=2;}
   // seats: Poly Haven leather armchairs, facing the screen; the viewer's place stays free
   new THREE.GLTFLoader().load(CINE.chair,g=>{const src=g.scene;src.traverse(o=>{if(o.isMesh&&o.material){o.material.envMap=null;o.material.roughness=Math.max(.35,o.material.roughness);}});
-    const spots=[[-1.0,0,0],[1.0,0,0],[-2.0,0,0],[2.0,0,0],[-1.5,LO,-2.3],[-.5,LO,-2.3],[.5,LO,-2.3],[1.5,LO,-2.3]];
-    for(const[x,y,z]of spots){const c=src.clone();c.position.set(x,y,z+.15);c.rotation.y=Math.PI;cine.add(c);}});
+    const spots=[[0,0,0]];   // one private armchair: the viewer sits in it
+    for(const[x,y,z]of spots){const c=src.clone();c.position.set(x,y,z+.3);c.rotation.y=Math.PI;cine.add(c);}});
   cHemi=new THREE.HemisphereLight(0xa0a4c0,0x2a1014,.75);cine.add(cHemi);
   cKey=new THREE.DirectionalLight(0xdfe6ff,.9);cKey.position.set(0,SY,SZ+.5);cKey.target.position.set(0,.5,3);cine.add(cKey,cKey.target);}
 // the screen lights the room with the colour of the picture (sampled 4 times a second, tiny canvas)
